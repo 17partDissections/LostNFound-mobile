@@ -1,6 +1,5 @@
 package com.q17pd.lostfound;
 
-import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,20 +12,18 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
+
 public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
+
     public interface Listener {
         void onContact(Ad ad);
         void onPhotos(Ad ad);
     }
     private final List<Ad> items = new ArrayList<>();
     private final Listener listener;
-    private final SimpleDateFormat dateFormat =
-            new SimpleDateFormat("d MMMM, HH:mm", Locale.forLanguageTag("ru"));
+
     public AdAdapter(Listener listener) {
         this.listener = listener;
     }
@@ -44,15 +41,20 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Ad ad = items.get(position);
+
+        h.title.setText(ad.getTitle());
+        h.title.setVisibility(ad.getTitle().isEmpty() ? View.GONE : View.VISIBLE);
         h.description.setText(ad.getDescription());
         h.location.setText(ad.getLocation());
-        h.date.setText(dateFormat.format(new Date(ad.getCreatedAt())));
-        String cover = ad.getCoverUri();
+        h.location.setVisibility(ad.getLocation().isEmpty() ? View.GONE : View.VISIBLE);
+        h.date.setText(ad.getDate());
+
+        String cover = ad.getCoverUrl();
         boolean hasPhotos = cover != null;
         if (hasPhotos) {
             h.photo.setVisibility(View.VISIBLE);
             h.placeholder.setVisibility(View.GONE);
-            Glide.with(h.photo).load(Uri.parse(cover)).centerCrop().into(h.photo);
+            Glide.with(h.photo).load(cover).centerCrop().into(h.photo);
             h.photoCount.setVisibility(View.VISIBLE);
             h.photoCount.setText(ad.getPhotos().size() + " фото");
         } else {
@@ -72,7 +74,7 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
     static class Holder extends RecyclerView.ViewHolder {
         final View photoFrame;
         final ImageView photo, placeholder;
-        final TextView description, location, date, photoCount;
+        final TextView title, description, location, date, photoCount;
         final Button contact;
         Holder(@NonNull View v) {
             super(v);
@@ -80,6 +82,7 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
             photo = v.findViewById(R.id.ivAdPhoto);
             placeholder = v.findViewById(R.id.ivAdPlaceholder);
             photoCount = v.findViewById(R.id.tvAdPhotoCount);
+            title = v.findViewById(R.id.tvAdTitle);
             description = v.findViewById(R.id.tvAdDescription);
             location = v.findViewById(R.id.tvAdLocation);
             date = v.findViewById(R.id.tvAdDate);

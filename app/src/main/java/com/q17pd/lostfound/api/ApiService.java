@@ -1,7 +1,5 @@
 package com.q17pd.lostfound.api;
 
-import com.q17pd.lostfound.User;
-
 import java.util.List;
 
 import okhttp3.MultipartBody;
@@ -13,17 +11,14 @@ import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
-
 public interface ApiService {
 
     @POST("login")
     Call<LoginResponse> login(@Body LoginRequest request);
     @POST("users")
     Call<StatusResponse> register(@Body Requests.Register request);
-    // Я ебал это все пока сервер не умеет отдавать одного пользователя, поэтому приложение берет всех и ищет нужного.
-    // TODO: заменить на GET users/{id}, когда он появится на сервере.
-    @GET("users")
-    Call<List<User>> getUsers();
+    @GET("users/{id}")
+    Call<UserResponse> getUser(@Path("id") int id);
     @PUT("users/{id}")
     Call<StatusResponse> editName(@Path("id") int id, @Body Requests.EditName request);
     @PUT("users/{id}/additional-info")
@@ -33,4 +28,11 @@ public interface ApiService {
     @Multipart
     @PUT("users/{id}/avatar")
     Call<StatusResponse> editAvatar(@Path("id") int id, @Part MultipartBody.Part image);
+
+    // ---------- Объявления ----------
+    @GET("ads")
+    Call<List<AdDto>> getAds();
+    @Multipart
+    @POST("ads")
+    Call<StatusResponse> createAd(@Part List<MultipartBody.Part> parts);
 }

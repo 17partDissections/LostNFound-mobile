@@ -4,19 +4,16 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
-
 import com.google.android.material.textfield.TextInputEditText;
 import com.q17pd.lostfound.api.ApiClient;
+import com.q17pd.lostfound.api.ApiErrors;
 import com.q17pd.lostfound.api.Requests;
 import com.q17pd.lostfound.api.StatusResponse;
-
 import java.util.Objects;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -67,10 +64,18 @@ public class RegisterFragment extends Fragment {
 
                         StatusResponse body = response.body();
                         if (response.isSuccessful() && body != null && body.isSuccess()) {
-                            showMessage("Регистрация успешна! Теперь войдите.");
-                            Navigation.findNavController(view).popBackStack();
+                            if (body.getUserId() > 0) {
+                                // Запоминаем id и сразу входим в аккаунт
+                                Session.rememberId(requireContext(), phone, body.getUserId());
+                                Session.login(requireContext(), body.getUserId(), phone);
+                                showMessage("Регистрация успешна!");
+                                requireActivity().finish();
+                            } else {
+                                showMessage("Регистрация успешна! Теперь войдите.");
+                                Navigation.findNavController(view).popBackStack();
+                            }
                         } else {
-                            showMessage("Не удалось зарегистрироваться, попробуйте позже");
+                            showMessage(ApiErrors.forCode(response.code(), "Не удалось зарегистрироваться, попробуйте позже"));
                         }
                     }
 

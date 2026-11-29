@@ -25,13 +25,14 @@ import com.bumptech.glide.signature.ObjectKey;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.q17pd.lostfound.api.ApiClient;
+import com.q17pd.lostfound.api.ApiErrors;
 import com.q17pd.lostfound.api.Requests;
 import com.q17pd.lostfound.api.StatusResponse;
+import com.q17pd.lostfound.api.UserResponse;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.List;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -39,7 +40,6 @@ import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
 public class UserFragment extends Fragment {
 
     private static final int MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -77,6 +77,7 @@ public class UserFragment extends Fragment {
             if (ensureLoaded()) showChangePasswordDialog();
         });
     }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -90,38 +91,35 @@ public class UserFragment extends Fragment {
             ivAvatar.setImageResource(R.drawable.ic_person_outline);
         }
     }
+
     // ---------- Загрузка профиля ----------
+
     private void loadProfile() {
         int myId = Session.getUserId(requireContext());
-        // TODO: заменить на GET users/{id}, когда он появится на сервере
-        ApiClient.get().getUsers().enqueue(new Callback<List<User>>() {
+
+        ApiClient.get().getUser(myId).enqueue(new Callback<UserResponse>() {
             @Override
-            public void onResponse(@NonNull Call<List<User>> call, @NonNull Response<List<User>> response) {
+            public void onResponse(@NonNull Call<UserResponse> call, @NonNull Response<UserResponse> response) {
                 if (!isAdded()) return;
 
-                List<User> users = response.body();
-                if (!response.isSuccessful() || users == null) {
-                    toast("Не удалось загрузить профиль");
-                    return;
+                UserResponse body = response.body();
+                if (response.isSuccessful() && body != null && body.isSuccess() && body.getUser() != null) {
+                    user = body.getUser();
+                    bind();
+                } else {
+                    toast(ApiErrors.forCode(response.code(), "Не удалось загрузить профиль"));
                 }
-                for (User u : users) {
-                    if (u.getId() == myId) {
-                        user = u;
-                        bind();
-                        return;
-                    }
-                }
-                toast("Профиль не найден на сервере");
             }
+
             @Override
-            public void onFailure(@NonNull Call<List<User>> call, @NonNull Throwable t) {
+            public void onFailure(@NonNull Call<UserResponse> call, @NonNull Throwable t) {
                 if (isAdded()) toast("Нет соединения с сервером");
             }
         });
     }
     private void bind() {
         tvName.setText(user.getFullName());
-        tvPhone.setText("+" + user.getPhoneNum());
+        tvPhone.setText("+" + Session.getPhone(requireContext()));
         tvContact.setText(user.getAdditionalContact().isEmpty() ? "не указан" : user.getAdditionalContact());
 
         String avatarUrl = user.getAvatarUrl();
@@ -143,7 +141,9 @@ public class UserFragment extends Fragment {
         }
         return true;
     }
+
     // ---------- Изменение данных ----------
+
     private void showEditNameDialog() {
         LinearLayout box = dialogBox();
         EditText etName = addField(box, "Имя", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, user.getName());
@@ -219,16 +219,19 @@ public class UserFragment extends Fragment {
                     if (onSuccess != null) onSuccess.run();
                     toast(okText);
                 } else {
-                    toast(errorText);
+                    toast(response.isSuccessful() ? errorText : ApiErrors.forCode(response.code(), errorText));
                 }
             }
+
             @Override
             public void onFailure(@NonNull Call<StatusResponse> call, @NonNull Throwable t) {
                 if (isAdded()) toast("Нет соединения с сервером");
             }
         });
     }
+
     // ---------- Аватарка ----------
+
     private void uploadAvatar(Uri uri) {
         Context app = requireContext().getApplicationContext();
         int userId = user.getId();
@@ -287,6 +290,9 @@ public class UserFragment extends Fragment {
             return out.toByteArray();
         }
     }
+
+    // ---------- Вспомогательное ----------
+
     private LinearLayout dialogBox() {
         LinearLayout box = new LinearLayout(requireContext());
         box.setOrientation(LinearLayout.VERTICAL);
@@ -294,6 +300,7 @@ public class UserFragment extends Fragment {
         box.setPadding(pad, pad / 2, pad, 0);
         return box;
     }
+
     private EditText addField(LinearLayout box, String hint, int inputType, String text) {
         EditText et = new EditText(requireContext());
         et.setHint(hint);
@@ -304,6 +311,7 @@ public class UserFragment extends Fragment {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return et;
     }
+
     private void toast(String text) {
         Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show();
     }

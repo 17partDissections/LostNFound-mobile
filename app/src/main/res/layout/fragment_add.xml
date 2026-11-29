@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Добавьте минимум 3 фото: спереди, сзади и сбоку. Если у вещи есть особенности: трещины или надписи, добавьте и их."
+            android:text="Добавьте от 3 до 5 фото: спереди, сзади и сбоку. Если есть особенности: трещины или надписи, снимите и их."
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
@@ -56,10 +56,19 @@
             android:textSize="13sp" />
 
         <EditText
-            android:id="@+id/etDescription"
+            android:id="@+id/etTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            android:hint="Что нашли (коротко)"
+            android:inputType="textCapSentences"
+            android:maxLength="100" />
+
+        <EditText
+            android:id="@+id/etDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:gravity="top"
             android:hint="Описание вещи"
             android:inputType="textCapSentences|textMultiLine"
@@ -72,6 +81,14 @@
             android:layout_marginTop="8dp"
             android:hint="Где найдено"
             android:inputType="textCapSentences" />
+
+        <EditText
+            android:id="@+id/etContact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Как связаться с вами"
+            android:inputType="text" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSubmit"
