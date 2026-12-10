@@ -75,6 +75,7 @@ public class EditAdFragment extends Fragment {
         return f;
     }
     private final List<Uri> photoUris = new ArrayList<>();
+	private final List<Uri> originalPhotos = new ArrayList<>();
     private boolean photosChanged = false;
     private boolean busy = false;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -129,7 +130,13 @@ public class EditAdFragment extends Fragment {
             etLocation.setText(args.getString(ARG_LOC, ""));
             etContact.setText(args.getString(ARG_CONTACT, ""));
             ArrayList<String> urls = args.getStringArrayList(ARG_PHOTOS);
-            if (urls != null) for (String s : urls) photoUris.add(Uri.parse(s));
+			if (urls != null) {
+				for (String s : urls) {
+					Uri uri = Uri.parse(s);
+					originalPhotos.add(uri);
+					photoUris.add(uri);
+				}
+			}
         } else {
             photosChanged = savedInstanceState.getBoolean(KEY_CHANGED);
             ArrayList<String> saved = savedInstanceState.getStringArrayList(KEY_PHOTOS);
@@ -202,63 +209,56 @@ public class EditAdFragment extends Fragment {
         btnAddPhoto.setEnabled(!value && photoUris.size() < MAX_PHOTOS);
     }
 
-    // ---------- Сохранение ----------
-
     private void onSave() {
-        if (busy) return;
+		if (busy) return;
 
-        String title = etTitle.getText().toString().trim();
-        String desc = etDescription.getText().toString().trim();
-        String loc = etLocation.getText().toString().trim();
-        String contact = etContact.getText().toString().trim();
-
-        if (title.isEmpty() || desc.isEmpty() || loc.isEmpty()) {
-            toast("Заполните название, описание и место!");
-            return;
-        }
-        if (contact.isEmpty()) {
-            toast("Укажите, как с вами связаться");
-            return;
-        }
-        if (photosChanged && photoUris.size() < MIN_PHOTOS) {
-            toast("Фото должно быть минимум " + MIN_PHOTOS);
-            return;
-        }
-
-        setBusy(true);
-        Context app = requireContext().getApplicationContext();
-        int ownerId = Session.getUserId(app);
-        boolean sendPhotos = photosChanged;
-        List<Uri> uris = new ArrayList<>(photoUris);
-
-        new Thread(() -> {
-            List<MultipartBody.Part> parts = new ArrayList<>();
-            parts.add(MultipartBody.Part.createFormData("owner", String.valueOf(ownerId)));
-            parts.add(MultipartBody.Part.createFormData("title", title));
-            parts.add(MultipartBody.Part.createFormData("description", Ad.buildDescription(desc, loc)));
-            parts.add(MultipartBody.Part.createFormData("contact", contact));
-
-            if (sendPhotos) {
-                // Старые фото скачиваются и отправляются вместе с новыми: сервер заменяет весь набор целиком
-                for (int i = 0; i < uris.size(); i++) {
-                    try {
-                        byte[] bytes = compress(app, uris.get(i));
-                        RequestBody body = RequestBody.create(MediaType.parse("image/jpeg"), bytes);
-                        parts.add(MultipartBody.Part.createFormData("images", "photo" + (i + 1) + ".jpg", body));
-                    } catch (Exception e) {
-                        Log.e(TAG, "edit photo " + (i + 1) + " failed", e);
-                        main.post(() -> {
-                            if (!isAdded()) return;
-                            setBusy(false);
-                            toast("Не удалось обработать фото");
-                        });
-                        return;
-                    }
-                }
-            }
-            main.post(() -> sendEdit(parts));
-        }).start();
-    }
+		String title = etTitle.getText().toString().trim();
+		String desc = etDescription.getText().toString().trim();
+		String loc = etLocation.getText().toString().trim();
+		String contact = etContact.getText().toString().trim();
+		if (title.isEmpty() || desc.isEmpty() || loc.isEmpty()) { toast("Заполните название, описание и место!"); return; }
+		if (contact.isEmpty()) { toast("Укажите, как с вами связаться"); return; }
+		if (photosChanged && photoUris.size() < MIN_PHOTOS) { toast("Фото должно быть минимум " + MIN_PHOTOS); return; }
+		List<Uri> newPhotos = new ArrayList<>();
+		List<String> currentPhotos = new ArrayList<>();
+		for (Uri uri : photoUris) {
+			String value = uri.toString();
+			currentPhotos.add(value);
+			if (!originalPhotos.contains(uri)) newPhotos.add(uri);
+		}
+		List<String> removedPhotos = new ArrayList<>();
+		for (Uri uri : originalPhotos) { if (!currentPhotos.contains(uri.toString())) removedPhotos.add(uri.toString()); }
+		setBusy(true);
+		Context app = requireContext().getApplicationContext();
+		int ownerId = Session.getUserId(app);
+		new Thread(() -> {
+			List<MultipartBody.Part> parts = new ArrayList<>();
+			parts.add(MultipartBody.Part.createFormData("owner", String.valueOf(ownerId)));
+			parts.add(MultipartBody.Part.createFormData("title", title));
+			parts.add(MultipartBody.Part.createFormData("description", Ad.buildDescription(desc, loc)));
+			parts.add(MultipartBody.Part.createFormData("contact", contact));
+			if (!newPhotos.isEmpty()) {
+				parts.add(MultipartBody.Part.createFormData("images_mode", "append"));
+				for (int i = 0; i < newPhotos.size(); i++) {
+					try {
+						byte[] bytes = compress(app, newPhotos.get(i));
+						RequestBody body = RequestBody.create(MediaType.parse("image/jpeg"), bytes);
+						parts.add(MultipartBody.Part.createFormData("images", "photo" + (i + 1) + ".jpg", body));
+					} catch (Exception e) {
+						Log.e(TAG, "edit photo " + (i + 1) + " failed", e);
+						main.post(() -> {
+							if (!isAdded()) return;
+							setBusy(false);
+							toast("Не удалось обработать фото");
+						});
+						return;
+					}
+				}
+			}
+			for (String photo : removedPhotos) { parts.add(MultipartBody.Part.createFormData("remove_images", photo)); }
+			main.post(() -> sendEdit(parts));
+		}).start();
+	}
 
     private void sendEdit(List<MultipartBody.Part> parts) {
         if (!isAdded()) return;
@@ -289,8 +289,6 @@ public class EditAdFragment extends Fragment {
         });
     }
 
-    // ---------- Удаление ----------
-
     private void confirmDelete() {
         if (busy) return;
         new MaterialAlertDialogBuilder(requireContext())
@@ -302,35 +300,38 @@ public class EditAdFragment extends Fragment {
     }
 
     private void deleteAd() {
-        setBusy(true);
-        int ownerId = Session.getUserId(requireContext());
-        ApiClient.get().deleteAd(adId, ownerId).enqueue(new Callback<StatusResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<StatusResponse> call, @NonNull Response<StatusResponse> response) {
-                if (!isAdded()) return;
-                setBusy(false);
-                StatusResponse body = response.body();
-                if (response.isSuccessful() && body != null && body.isSuccess()) {
-                    toast("Объявление удалено");
-                    getParentFragmentManager().popBackStack();
-                } else {
-                    Log.e(TAG, "deleteAd: HTTP " + response.code()
-                            + ", message=" + (body == null ? "null" : body.getMessage()));
-                    toast(errorText(response, "Не удалось удалить объявление"));
-                }
-            }
+    if (busy) return;
 
-            @Override
-            public void onFailure(@NonNull Call<StatusResponse> call, @NonNull Throwable t) {
-                if (!isAdded()) return;
-                setBusy(false);
-                Log.e(TAG, "deleteAd: network failure", t);
-                toast("Нет соединения с сервером");
-            }
-        });
-    }
+    setBusy(true);
+    Context app = requireContext().getApplicationContext();
+    int ownerId = Session.getUserId(app);
 
-    // ---------- Вспомогательное ----------
+    ApiClient.get().deleteAd(adId, ownerId).enqueue(new Callback<StatusResponse>() {
+        @Override
+        public void onResponse(@NonNull Call<StatusResponse> call, @NonNull Response<StatusResponse> response) {
+            if (!isAdded()) return;
+            setBusy(false);
+            StatusResponse body = response.body();
+
+            if (response.isSuccessful() && body != null && body.isSuccess()) {
+                toast("Объявление удалено");
+                getParentFragmentManager().popBackStack();
+            } else {
+                Log.e(TAG, "deleteAd: HTTP " + response.code()
+                        + ", status=" + (body == null ? "null" : body.getStatus())
+                        + ", message=" + (body == null ? "null" : body.getMessage()));
+                toast(errorText(response, "Не удалось удалить объявление"));
+            }
+        }
+        @Override
+        public void onFailure(@NonNull Call<StatusResponse> call, @NonNull Throwable t) {
+            if (!isAdded()) return;
+            setBusy(false);
+            Log.e(TAG, "deleteAd: network failure", t);
+            toast("Нет соединения с сервером");
+        }
+    });
+}
 
     private static byte[] compress(Context app, Uri uri) throws Exception {
         FutureTarget<Bitmap> target = Glide.with(app).asBitmap().load(uri)
