@@ -70,7 +70,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="Что нашли (коротко)"
+            android:hint="Название вещи"
             android:inputType="textCapSentences"
             android:maxLength="100" />
 
@@ -105,7 +105,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Изменить объявление" />
+            android:text="Сохранить изменения" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDelete"

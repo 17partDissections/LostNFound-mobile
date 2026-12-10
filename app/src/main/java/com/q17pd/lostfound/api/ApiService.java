@@ -13,6 +13,7 @@ import retrofit2.http.PUT;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
+import retrofit2.http.PATCH;
 
 public interface ApiService {
 
@@ -41,15 +42,14 @@ public interface ApiService {
     @DELETE("users/{id}")
     Call<StatusResponse> deleteUser(@Path("id") int id);
 
-    // ---------- Объявления ----------
     @GET("ads")
     Call<List<AdDto>> getAds();
     @Multipart
     @POST("ads")
     Call<StatusResponse> createAd(@Part List<MultipartBody.Part> parts);
     @Multipart
-    @PUT("ads/{id}")
-    Call<StatusResponse> editAd(@Path("id") int id, @Part List<MultipartBody.Part> parts);
+	@PATCH("ads/{id}")
+	Call<StatusResponse> editAd(@Path("id") int id, @Part List<MultipartBody.Part> parts);
 
     @DELETE("ads/{id}")
     Call<StatusResponse> deleteAd(@Path("id") int id, @Query("owner") int owner);
