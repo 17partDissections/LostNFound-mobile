@@ -16,7 +16,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -43,7 +42,6 @@ import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
 
 public class EditAdFragment extends Fragment {
 
@@ -361,6 +359,6 @@ public class EditAdFragment extends Fragment {
     }
 
     private void toast(String text) {
-        if (getContext() != null) Toast.makeText(getContext(), text, Toast.LENGTH_SHORT).show();
+        Msg.show(getActivity(), text);
     }
 }

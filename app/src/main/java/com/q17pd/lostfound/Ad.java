@@ -2,10 +2,12 @@ package com.q17pd.lostfound;
 
 import com.q17pd.lostfound.api.AdDto;
 import com.q17pd.lostfound.api.ApiClient;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 public class Ad {
+    private static final String SITE_ADS_URL = "https://1566lostnfound.ru/ads/";
     private static final String LOCATION_MARK = "Где найдено: ";
     private final int id;
     private final int ownerId;
@@ -53,6 +55,15 @@ public class Ad {
     public String getContact() { return contact; }
     public String getDate() { return date; }
     public List<String> getPhotos() { return photos; }
+    public String getShareUrl() {
+        return SITE_ADS_URL + id;
+    }
+    public boolean isPhoneContact() {
+        return contact.replaceAll("[\\s()\\-]", "").matches("\\+?\\d{10,15}");
+    }
+    public String getDialNumber() {
+        return contact.replaceAll("[^+\\d]", "");
+    }
     public String getCoverUrl() {
         return photos.isEmpty() ? null : photos.get(0);
     }

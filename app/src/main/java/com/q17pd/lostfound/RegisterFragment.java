@@ -3,7 +3,6 @@ package com.q17pd.lostfound;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -17,7 +16,6 @@ import java.util.Objects;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
 public class RegisterFragment extends Fragment {
 
     private Button btnRegister;
@@ -107,6 +105,6 @@ public class RegisterFragment extends Fragment {
         return true;
     }
     private void showMessage(String message) {
-        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+        Msg.show(getActivity(), message);
     }
 }

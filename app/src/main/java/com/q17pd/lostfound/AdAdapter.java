@@ -18,8 +18,9 @@ import java.util.List;
 public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
 
     public interface Listener {
-        void onContact(Ad ad);
-        void onPhotos(Ad ad);
+        void onContact(Ad ad);   //"Связаться"
+        void onPhotos(Ad ad);    //открыть альбом
+        void onShare(Ad ad);     // «Поделиться»
     }
     private final List<Ad> items = new ArrayList<>();
     private final Listener listener;
@@ -66,6 +67,7 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
         h.photoFrame.setOnClickListener(v -> listener.onPhotos(ad));
         h.photoFrame.setClickable(hasPhotos);
         h.contact.setOnClickListener(v -> listener.onContact(ad));
+        h.share.setOnClickListener(v -> listener.onShare(ad));
     }
     @Override
     public int getItemCount() {
@@ -75,7 +77,7 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
         final View photoFrame;
         final ImageView photo, placeholder;
         final TextView title, description, location, date, photoCount;
-        final Button contact;
+        final Button contact, share;
         Holder(@NonNull View v) {
             super(v);
             photoFrame = v.findViewById(R.id.flAdPhoto);
@@ -87,6 +89,7 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
             location = v.findViewById(R.id.tvAdLocation);
             date = v.findViewById(R.id.tvAdDate);
             contact = v.findViewById(R.id.btnAdContact);
+            share = v.findViewById(R.id.btnAdShare);
         }
     }
 }

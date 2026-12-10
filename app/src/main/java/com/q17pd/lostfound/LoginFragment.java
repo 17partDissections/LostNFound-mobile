@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -102,6 +101,6 @@ public class LoginFragment extends Fragment {
     }
 
     private void toast(String text) {
-        Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show();
+        Msg.show(getActivity(), text);
     }
 }

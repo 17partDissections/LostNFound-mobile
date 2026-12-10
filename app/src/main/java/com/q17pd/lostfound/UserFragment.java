@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -58,7 +57,7 @@ public class UserFragment extends Fragment {
 
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
             Session.logout(requireContext());
-            Toast.makeText(requireContext(), "Вы вышли из системы", Toast.LENGTH_SHORT).show();
+            Msg.show(getActivity(), "Вы вышли из системы");
             Fragment parent = getParentFragment();
             if (parent instanceof ProfileFragment) ((ProfileFragment) parent).updateUi();
         });
@@ -149,6 +148,6 @@ public class UserFragment extends Fragment {
     }
 
     private void toast(String text) {
-        if (getContext() != null) Toast.makeText(getContext(), text, Toast.LENGTH_SHORT).show();
+        Msg.show(getActivity(), text);
     }
 }

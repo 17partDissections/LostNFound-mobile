@@ -17,7 +17,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -53,9 +52,9 @@ public class AddFragment extends Fragment {
     private LinearLayout llPhotos;
     private TextView tvPhotoStatus;
     private Button btnAddPhoto, btnSubmit;
-    private EditText etTitle, etDescription, etLocation, etContact;
+    private EditText etTitle, etDescription, etLocation;
+    private TextView tvContact;
     private boolean sending = false;
-    private String autoContact = "";
 
     // Можно выбрать сразу несколько фото
     private final ActivityResultLauncher<String> pickPhotos = registerForActivityResult(
@@ -72,7 +71,6 @@ public class AddFragment extends Fragment {
                 renderPhotos();
             }
     );
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -81,7 +79,9 @@ public class AddFragment extends Fragment {
         etTitle = view.findViewById(R.id.etTitle);
         etDescription = view.findViewById(R.id.etDescription);
         etLocation = view.findViewById(R.id.etLocation);
-        etContact = view.findViewById(R.id.etContact);
+        tvContact = view.findViewById(R.id.tvContact);
+        view.findViewById(R.id.btnChangeContact).setOnClickListener(v ->
+                ContactDialog.show(this, this::refreshContact));
         llPhotos = view.findViewById(R.id.llPhotos);
         tvPhotoStatus = view.findViewById(R.id.tvPhotoStatus);
         btnAddPhoto = view.findViewById(R.id.btnAddPhoto);
@@ -100,17 +100,16 @@ public class AddFragment extends Fragment {
         renderPhotos();
         return view;
     }
-
     @Override
     public void onResume() {
         super.onResume();
-        if (Session.isLoggedIn(requireContext())) {
-            String current = etContact.getText().toString().trim();
-            if (current.isEmpty() || current.equals(autoContact)) {
-                autoContact = Session.adContact(requireContext());
-                etContact.setText(autoContact);
-            }
-        }
+        refreshContact();
+    }
+    private void refreshContact() {
+        if (!isAdded() || tvContact == null) return;
+        tvContact.setText(Session.isLoggedIn(requireContext())
+                ? Session.adContact(requireContext())
+                : "войдите в аккаунт");
     }
 
     @Override
@@ -168,14 +167,10 @@ public class AddFragment extends Fragment {
         String title = etTitle.getText().toString().trim();
         String desc = etDescription.getText().toString().trim();
         String loc = etLocation.getText().toString().trim();
-        String contact = etContact.getText().toString().trim();
+        String contact = Session.adContact(requireContext());
 
         if (title.isEmpty() || desc.isEmpty() || loc.isEmpty()) {
             toast("Заполните название, описание и место!");
-            return;
-        }
-        if (contact.isEmpty()) {
-            toast("Укажите, как с вами связаться");
             return;
         }
         if (photoUris.size() < MIN_PHOTOS) {
@@ -201,7 +196,6 @@ public class AddFragment extends Fragment {
 
             for (int i = 0; i < uris.size(); i++) {
                 try {
-                    // Сжатие фотографий
                     byte[] bytes = compress(app, uris.get(i));
                     Log.d(TAG, "photo " + (i + 1) + ": " + bytes.length / 1024 + " KB");
                     RequestBody body = RequestBody.create(MediaType.parse("image/jpeg"), bytes);
@@ -305,6 +299,6 @@ public class AddFragment extends Fragment {
     }
 
     private void toast(String text) {
-        Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show();
+        Msg.show(getActivity(), text);
     }
 }

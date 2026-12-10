@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Добавьте от 1 до 5 фото: спереди, сзади и сбоку. Если есть особенности: трещины или надписи, снимите и их."
+            android:text="Добавьте от 1 до 5 фото: лучше спереди, сзади и сбоку. Если есть особенности (трещины, царапины или надписи), снимите и их."
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
@@ -60,7 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="Что нашли (коротко)"
+            android:hint="Название"
             android:inputType="textCapSentences"
             android:maxLength="100" />
 
@@ -70,7 +70,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="top"
-            android:hint="Описание вещи"
+            android:hint="Описание"
             android:inputType="textCapSentences|textMultiLine"
             android:minLines="3" />
 
@@ -82,19 +82,36 @@
             android:hint="Где найдено"
             android:inputType="textCapSentences" />
 
-        <EditText
-            android:id="@+id/etContact"
+        <!-- Контакт берётся из настроек профиля; «Изменить» открывает маленькое окно настройки -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Указанный контакт:"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvContact"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="Как связаться с вами"
-            android:inputType="text" />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChangeContact"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-12dp"
+            android:text="Изменить" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSubmit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:text="Опубликовать" />
     </LinearLayout>
 </ScrollView>

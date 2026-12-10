@@ -12,13 +12,13 @@ import android.webkit.MimeTypeMap;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.bumptech.glide.Glide;
@@ -211,25 +211,26 @@ public class SettingsFragment extends Fragment {
         LinearLayout box = dialogBox();
         EditText etName = addField(box, "Имя", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, user.getName());
         EditText etSurname = addField(box, "Фамилия", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, user.getSurname());
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Изменить имя")
                 .setView(box)
                 .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сохранить", (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    String surname = etSurname.getText().toString().trim();
-                    if (name.isEmpty() || surname.isEmpty()) {
-                        toast("Имя и фамилия не должны быть пустыми");
-                        return;
-                    }
-                    send(ApiClient.get().editName(user.getId(), new Requests.EditName(name, surname)),
-                            "Имя сохранено", "Не удалось сохранить имя",
-                            () -> {
-                                user.setFullName(name, surname);
-                                if (isAdded()) bind();
-                            });
-                })
-                .show();
+                .setPositiveButton("Сохранить", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+            String name = etName.getText().toString().trim();
+            String surname = etSurname.getText().toString().trim();
+            if (name.isEmpty()) { etName.setError("Введите имя"); return; }
+            if (surname.isEmpty()) { etSurname.setError("Введите фамилию"); return; }
+            dialog.dismiss();
+            send(ApiClient.get().editName(user.getId(), new Requests.EditName(name, surname)),
+                    "Имя сохранено", "Не удалось сохранить имя",
+                    () -> {
+                        user.setFullName(name, surname);
+                        if (isAdded()) bind();
+                    });
+        }));
+        dialog.show();
     }
 
     private void showChangePasswordDialog() {
@@ -237,22 +238,23 @@ public class SettingsFragment extends Fragment {
         int pass = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
         EditText etCurrent = addField(box, "Текущий пароль", pass, "");
         EditText etNew = addField(box, "Новый пароль (от 6 символов)", pass, "");
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Смена пароля")
                 .setView(box)
                 .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сменить", (d, w) -> {
-                    String current = etCurrent.getText().toString();
-                    String next = etNew.getText().toString();
-                    if (current.isEmpty() || next.length() < 6) {
-                        toast("Введите текущий пароль и новый не короче 6 символов");
-                        return;
-                    }
-                    send(ApiClient.get().editPassword(user.getId(), new Requests.EditPassword(current, next)),
-                            "Пароль изменён", "Не удалось сменить пароль. Проверьте текущий пароль",
-                            null);
-                })
-                .show();
+                .setPositiveButton("Сменить", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+            String current = etCurrent.getText().toString();
+            String next = etNew.getText().toString();
+            if (current.isEmpty()) { etCurrent.setError("Введите текущий пароль"); return; }
+            if (next.length() < 6) { etNew.setError("Не короче 6 символов"); return; }
+            dialog.dismiss();
+            send(ApiClient.get().editPassword(user.getId(), new Requests.EditPassword(current, next)),
+                    "Пароль изменён", "Не удалось сменить пароль. Проверьте текущий пароль",
+                    null);
+        }));
+        dialog.show();
     }
 
     private void showDeleteAccountDialog() {
@@ -379,6 +381,6 @@ public class SettingsFragment extends Fragment {
     }
 
     private void toast(String text) {
-        if (getContext() != null) Toast.makeText(getContext(), text, Toast.LENGTH_SHORT).show();
+        Msg.show(getActivity(), text);
     }
 }
