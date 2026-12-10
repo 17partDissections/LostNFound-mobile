@@ -121,7 +121,7 @@
                     app:icon="@drawable/ic_share"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
-                    app:iconTint="@null" />
+                    app:iconTint="#4FD1C5" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
