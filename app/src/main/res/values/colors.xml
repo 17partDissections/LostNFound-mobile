@@ -2,7 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-
+    <color name="danger_color">#EB4C42</color>
     <color name="cyan_base">#4FD1C5</color>
     <color name="background"> #121212</color>
     <color name="kartochki">#1E1E1E</color>

@@ -1,7 +1,7 @@
 package com.q17pd.lostfound.api;
 
 import com.q17pd.lostfound.User;
-public class UserResponse {
+    public class UserResponse {
     private String status;
     private String message;
     private User user;

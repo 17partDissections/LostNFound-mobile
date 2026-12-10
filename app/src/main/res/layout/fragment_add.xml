@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Добавьте от 3 до 5 фото: спереди, сзади и сбоку. Если есть особенности: трещины или надписи, снимите и их."
+            android:text="Добавьте от 1 до 5 фото: спереди, сзади и сбоку. Если есть особенности: трещины или надписи, снимите и их."
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 

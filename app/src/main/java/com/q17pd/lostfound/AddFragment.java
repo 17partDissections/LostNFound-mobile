@@ -1,11 +1,14 @@
 package com.q17pd.lostfound;
 
-import android.content.ContentResolver;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,12 +24,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
+import com.bumptech.glide.request.FutureTarget;
 import com.q17pd.lostfound.api.ApiClient;
 import com.q17pd.lostfound.api.ApiErrors;
 import com.q17pd.lostfound.api.StatusResponse;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import okhttp3.MediaType;
@@ -37,9 +40,11 @@ import retrofit2.Callback;
 import retrofit2.Response;
 public class AddFragment extends Fragment {
 
-    private static final int MIN_PHOTOS = 3;
+    private static final int MIN_PHOTOS = 1;
     private static final int MAX_PHOTOS = 5;
-    private static final int MAX_PHOTO_BYTES = 8 * 1024 * 1024; // ограничение на обработку до 8 МБ
+    private static final int MAX_SIDE = 1600;
+    private static final int JPEG_QUALITY = 85;
+    private static final String TAG = "LostFound";
     private static final String KEY_PHOTOS = "photos";
 
     private final List<Uri> photoUris = new ArrayList<>();
@@ -50,6 +55,7 @@ public class AddFragment extends Fragment {
     private Button btnAddPhoto, btnSubmit;
     private EditText etTitle, etDescription, etLocation, etContact;
     private boolean sending = false;
+    private String autoContact = "";
 
     // Можно выбрать сразу несколько фото
     private final ActivityResultLauncher<String> pickPhotos = registerForActivityResult(
@@ -71,6 +77,7 @@ public class AddFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_add, container, false);
+
         etTitle = view.findViewById(R.id.etTitle);
         etDescription = view.findViewById(R.id.etDescription);
         etLocation = view.findViewById(R.id.etLocation);
@@ -82,6 +89,8 @@ public class AddFragment extends Fragment {
 
         btnAddPhoto.setOnClickListener(v -> pickPhotos.launch("image/*"));
         btnSubmit.setOnClickListener(v -> onSubmit());
+
+        // Восстанавливаем выбранные фото после поворота экрана
         if (savedInstanceState != null) {
             ArrayList<String> saved = savedInstanceState.getStringArrayList(KEY_PHOTOS);
             if (saved != null) {
@@ -95,8 +104,12 @@ public class AddFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (etContact.getText().toString().trim().isEmpty() && Session.isLoggedIn(requireContext())) {
-            etContact.setText("+" + Session.getPhone(requireContext()));
+        if (Session.isLoggedIn(requireContext())) {
+            String current = etContact.getText().toString().trim();
+            if (current.isEmpty() || current.equals(autoContact)) {
+                autoContact = Session.adContact(requireContext());
+                etContact.setText(autoContact);
+            }
         }
     }
 
@@ -134,6 +147,7 @@ public class AddFragment extends Fragment {
         tvPhotoStatus.setText(status);
         btnAddPhoto.setEnabled(!sending && n < MAX_PHOTOS);
     }
+
     private void setSending(boolean value) {
         sending = value;
         btnSubmit.setEnabled(!value);
@@ -185,26 +199,18 @@ public class AddFragment extends Fragment {
             parts.add(MultipartBody.Part.createFormData("description", Ad.buildDescription(description, location)));
             parts.add(MultipartBody.Part.createFormData("contact", contact));
 
-            try {
-                ContentResolver cr = app.getContentResolver();
-                for (int i = 0; i < uris.size(); i++) {
-                    String mime = cr.getType(uris.get(i));
-                    String ext = extensionFor(mime);
-                    if (ext == null) {
-                        fail("Фото " + (i + 1) + ": формат не поддерживается. Нужны JPG, PNG или WebP");
-                        return;
-                    }
-                    byte[] bytes = readAll(cr, uris.get(i));
-                    if (bytes.length > MAX_PHOTO_BYTES) {
-                        fail("Фото " + (i + 1) + " больше 8 МБ");
-                        return;
-                    }
-                    RequestBody body = RequestBody.create(MediaType.parse(mime), bytes);
-                    parts.add(MultipartBody.Part.createFormData("images", "photo" + (i + 1) + "." + ext, body));
+            for (int i = 0; i < uris.size(); i++) {
+                try {
+                    // Сжатие фотографий
+                    byte[] bytes = compress(app, uris.get(i));
+                    Log.d(TAG, "photo " + (i + 1) + ": " + bytes.length / 1024 + " KB");
+                    RequestBody body = RequestBody.create(MediaType.parse("image/jpeg"), bytes);
+                    parts.add(MultipartBody.Part.createFormData("images", "photo" + (i + 1) + ".jpg", body));
+                } catch (Exception e) {
+                    Log.e(TAG, "photo " + (i + 1) + " failed", e);
+                    fail("Не удалось обработать фото " + (i + 1));
+                    return;
                 }
-            } catch (IOException e) {
-                fail("Не удалось прочитать фото");
-                return;
             }
 
             main.post(() -> send(parts));
@@ -229,7 +235,8 @@ public class AddFragment extends Fragment {
                         ((MainActivity) requireActivity()).openFeed();
                     }
                 } else {
-                    toast(ApiErrors.forCode(response.code(), "Не удалось опубликовать объявление"));
+                    logFailure(response);
+                    toast(errorText(response));
                 }
             }
 
@@ -237,6 +244,7 @@ public class AddFragment extends Fragment {
             public void onFailure(@NonNull Call<StatusResponse> call, @NonNull Throwable t) {
                 if (!isAdded()) return;
                 setSending(false);
+                Log.e(TAG, "createAd: network failure", t);
                 toast("Нет соединения с сервером");
             }
         });
@@ -256,26 +264,44 @@ public class AddFragment extends Fragment {
             toast(message);
         });
     }
-    private static String extensionFor(@Nullable String mime) {
-        if (mime == null) return null;
-        switch (mime) {
-            case "image/jpeg": return "jpg";
-            case "image/png": return "png";
-            case "image/webp": return "webp";
-            default: return null;
+    private static byte[] compress(Context app, Uri uri) throws Exception {
+        FutureTarget<Bitmap> target = Glide.with(app).asBitmap().load(uri)
+                .override(MAX_SIDE, MAX_SIDE)
+                .downsample(DownsampleStrategy.AT_MOST)
+                .submit();
+        try {
+            Bitmap bmp = target.get();
+            if (bmp.hasAlpha()) {
+                Bitmap flat = Bitmap.createBitmap(bmp.getWidth(), bmp.getHeight(), Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(flat);
+                canvas.drawColor(Color.WHITE);
+                canvas.drawBitmap(bmp, 0, 0, null);
+                bmp = flat;
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out);
+            return out.toByteArray();
+        } finally {
+            Glide.with(app).clear(target);
         }
     }
-    private static byte[] readAll(ContentResolver cr, Uri uri) throws IOException {
-        try (InputStream in = cr.openInputStream(uri)) {
-            if (in == null) throw new IOException("no stream");
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                out.write(buf, 0, n);
-            }
-            return out.toByteArray();
+    private String errorText(Response<StatusResponse> response) {
+        StatusResponse body = response.body();
+        if (response.isSuccessful() && body != null) {
+            return "Сервер: " + body.getMessage();
         }
+        return ApiErrors.forCode(response.code(), "Не удалось опубликовать (ошибка " + response.code() + ")");
+    }
+    private void logFailure(Response<StatusResponse> response) {
+        String errorBody = "";
+        try {
+            if (response.errorBody() != null) errorBody = response.errorBody().string();
+        } catch (Exception ignored) { }
+        StatusResponse body = response.body();
+        Log.e(TAG, "createAd: HTTP " + response.code()
+                + ", status=" + (body == null ? "null" : body.getStatus())
+                + ", message=" + (body == null ? "null" : body.getMessage())
+                + ", errorBody=" + errorBody);
     }
 
     private void toast(String text) {

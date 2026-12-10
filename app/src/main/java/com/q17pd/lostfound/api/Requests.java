@@ -3,8 +3,6 @@ package com.q17pd.lostfound.api;
 import com.google.gson.annotations.SerializedName;
 
 public class Requests {
-
-    /** POST /users */
     public static class Register {
         @SerializedName("name") private final String name;
         @SerializedName("surname") private final String surname;

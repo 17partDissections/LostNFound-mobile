@@ -35,27 +35,17 @@
             android:text="@string/name_registration" />
     </LinearLayout>
 
-    <!-- Режим авторизованного пользователя: страница пользователя + выход -->
-    <LinearLayout
+    <!-- Авторизованный пользователь: сюда подставляются страницы профиля
+         (главная, настройки, редактирование объявления) -->
+    <FrameLayout
         android:id="@+id/layoutUser"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
         android:visibility="gone">
 
         <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/user_container"
-            android:name="com.q17pd.lostfound.UserFragment"
+            android:id="@+id/profile_container"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btnLogout"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="16dp"
-            android:text="@string/name_Exit" />
-    </LinearLayout>
+            android:layout_height="match_parent" />
+    </FrameLayout>
 </FrameLayout>
