@@ -46,7 +46,6 @@ import retrofit2.Response;
 public class SettingsFragment extends Fragment {
 
     private static final int MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-
     private TextView tvName, tvPhone;
     private ShapeableImageView ivAvatar;
     private MaterialCheckBox cbUseExtra;
@@ -55,6 +54,7 @@ public class SettingsFragment extends Fragment {
     private User user;
     private long avatarVersion = 0;
     private boolean binding = false;   // true, пока галочку ставит код, а не пользователь
+    private OnBackPressedCallback backCallback;
 
     private final ActivityResultLauncher<String> pickAvatar = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -78,15 +78,18 @@ public class SettingsFragment extends Fragment {
         etExtra = view.findViewById(R.id.etExtraContact);
 
         tvPhone.setText("+" + Session.getPhone(requireContext()));
+        TextView tvVersion = view.findViewById(R.id.tvVersion);
+        tvVersion.setText("Version: " + BuildConfig.VERSION_NAME);
 
         view.findViewById(R.id.btnBack).setOnClickListener(v -> goBack());
-        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
-                new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        goBack();
-                    }
-                });
+        // Обработчик «назад» работает только пока эта страница на экране (важно при свайпе между вкладками)
+        backCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                goBack();
+            }
+        };
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backCallback);
 
         ivAvatar.setOnClickListener(v -> {
             if (ensureLoaded()) pickAvatar.launch("image/*");
@@ -123,7 +126,14 @@ public class SettingsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        backCallback.setEnabled(true);
         if (Session.isLoggedIn(requireContext())) loadProfile();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        backCallback.setEnabled(false);
     }
 
     private void goBack() {

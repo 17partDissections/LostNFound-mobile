@@ -53,6 +53,7 @@ public class EditAdFragment extends Fragment {
     private static final String ARG_PHOTOS = "photos";
     private static final String KEY_PHOTOS = "photos_state";
     private static final String KEY_CHANGED = "photos_changed";
+    private static final String KEY_CONTACT = "contact_state";
 
     private static final int MIN_PHOTOS = 1;
     private static final int MAX_PHOTOS = 5;
@@ -82,7 +83,10 @@ public class EditAdFragment extends Fragment {
     private LinearLayout llPhotos;
     private TextView tvPhotoStatus;
     private Button btnAddPhoto, btnSave, btnDelete;
-    private EditText etTitle, etDescription, etLocation, etContact;
+    private EditText etTitle, etDescription, etLocation;
+    private TextView tvContact;
+    private String currentContact = "";
+    private OnBackPressedCallback backCallback;
 
     private final ActivityResultLauncher<String> pickPhotos = registerForActivityResult(
             new ActivityResultContracts.GetMultipleContents(),
@@ -115,7 +119,12 @@ public class EditAdFragment extends Fragment {
         etTitle = view.findViewById(R.id.etTitle);
         etDescription = view.findViewById(R.id.etDescription);
         etLocation = view.findViewById(R.id.etLocation);
-        etContact = view.findViewById(R.id.etContact);
+        tvContact = view.findViewById(R.id.tvContact);
+        view.findViewById(R.id.btnChangeContact).setOnClickListener(v ->
+                ContactDialog.show(this, () -> {
+                    currentContact = Session.adContact(requireContext());
+                    tvContact.setText(currentContact);
+                }));
         llPhotos = view.findViewById(R.id.llPhotos);
         tvPhotoStatus = view.findViewById(R.id.tvPhotoStatus);
         btnAddPhoto = view.findViewById(R.id.btnAddPhoto);
@@ -126,7 +135,7 @@ public class EditAdFragment extends Fragment {
             etTitle.setText(args.getString(ARG_TITLE, ""));
             etDescription.setText(args.getString(ARG_DESC, ""));
             etLocation.setText(args.getString(ARG_LOC, ""));
-            etContact.setText(args.getString(ARG_CONTACT, ""));
+            currentContact = args.getString(ARG_CONTACT, "");
             ArrayList<String> urls = args.getStringArrayList(ARG_PHOTOS);
 			if (urls != null) {
 				for (String s : urls) {
@@ -137,19 +146,21 @@ public class EditAdFragment extends Fragment {
 			}
         } else {
             photosChanged = savedInstanceState.getBoolean(KEY_CHANGED);
+            currentContact = savedInstanceState.getString(KEY_CONTACT, args.getString(ARG_CONTACT, ""));
             ArrayList<String> saved = savedInstanceState.getStringArrayList(KEY_PHOTOS);
             photoUris.clear();
             if (saved != null) for (String s : saved) photoUris.add(Uri.parse(s));
         }
 
+        tvContact.setText(currentContact);
         view.findViewById(R.id.btnBack).setOnClickListener(v -> goBack());
-        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(),
-                new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        goBack();
-                    }
-                });
+        backCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                goBack();
+            }
+        };
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backCallback);
 
         btnAddPhoto.setOnClickListener(v -> pickPhotos.launch("image/*"));
         btnSave.setOnClickListener(v -> onSave());
@@ -165,6 +176,19 @@ public class EditAdFragment extends Fragment {
         for (Uri u : photoUris) list.add(u.toString());
         outState.putStringArrayList(KEY_PHOTOS, list);
         outState.putBoolean(KEY_CHANGED, photosChanged);
+        outState.putString(KEY_CONTACT, currentContact);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        backCallback.setEnabled(true);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        backCallback.setEnabled(false);
     }
 
     private void goBack() {
@@ -213,7 +237,7 @@ public class EditAdFragment extends Fragment {
 		String title = etTitle.getText().toString().trim();
 		String desc = etDescription.getText().toString().trim();
 		String loc = etLocation.getText().toString().trim();
-		String contact = etContact.getText().toString().trim();
+		String contact = currentContact.trim();
 		if (title.isEmpty() || desc.isEmpty() || loc.isEmpty()) { toast("Заполните название, описание и место!"); return; }
 		if (contact.isEmpty()) { toast("Укажите, как с вами связаться"); return; }
 		if (photosChanged && photoUris.size() < MIN_PHOTOS) { toast("Фото должно быть минимум " + MIN_PHOTOS); return; }
