@@ -140,13 +140,23 @@
             android:layout_marginTop="28dp"
             android:background="?attr/colorOutlineVariant" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAdminPanel"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Админ панель"
+            android:textColor="@color/admin_purple"
+            android:visibility="gone"
+            app:strokeColor="@color/admin_purple"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnChangePassword"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="8dp"
             android:text="Сменить пароль" />
 
         <com.google.android.material.button.MaterialButton

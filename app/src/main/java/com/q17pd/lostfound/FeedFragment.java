@@ -20,7 +20,6 @@ public class FeedFragment extends Fragment {
 
     private AdAdapter adapter;
     private TextView tvEmpty;
-
     private final List<Ad> all = new ArrayList<>();
     private String query = "";
     private boolean loading = false;
@@ -33,7 +32,6 @@ public class FeedFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
         RecyclerView recyclerView = view.findViewById(R.id.recyclerViewFeed);
         tvEmpty = view.findViewById(R.id.tvFeedEmpty);
         EditText etSearch = view.findViewById(R.id.etSearch);
@@ -43,7 +41,6 @@ public class FeedFragment extends Fragment {
             public void onContact(Ad ad) {
                 showContact(ad);
             }
-
             @Override
             public void onShare(Ad ad) {
                 share(ad);

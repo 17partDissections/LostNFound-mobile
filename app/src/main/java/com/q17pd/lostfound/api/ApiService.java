@@ -14,9 +14,12 @@ import retrofit2.http.Part;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 import retrofit2.http.PATCH;
+import com.q17pd.lostfound.UserListItem;
 
 public interface ApiService {
 
+    @GET("users")
+    Call<List<UserListItem>> getUsers();
     @POST("login")
     Call<LoginResponse> login(@Body LoginRequest request);
 

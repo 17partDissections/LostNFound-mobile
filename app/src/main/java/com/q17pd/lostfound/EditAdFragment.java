@@ -51,6 +51,8 @@ public class EditAdFragment extends Fragment {
     private static final String ARG_LOC = "loc";
     private static final String ARG_CONTACT = "contact";
     private static final String ARG_PHOTOS = "photos";
+    private static final String ARG_OWNER = "owner";
+    private static final String ARG_MODERATION = "moderation";
     private static final String KEY_PHOTOS = "photos_state";
     private static final String KEY_CHANGED = "photos_changed";
     private static final String KEY_CONTACT = "contact_state";
@@ -62,7 +64,12 @@ public class EditAdFragment extends Fragment {
     private static final String TAG = "LostFound";
 
     public static EditAdFragment newInstance(Ad ad) {
+        return newInstance(ad, false);
+    }
+    public static EditAdFragment newInstance(Ad ad, boolean moderation) {
         Bundle b = new Bundle();
+        b.putInt(ARG_OWNER, ad.getOwnerId());
+        b.putBoolean(ARG_MODERATION, moderation);
         b.putInt(ARG_ID, ad.getId());
         b.putString(ARG_TITLE, ad.getTitle());
         b.putString(ARG_DESC, ad.getDescription());
@@ -120,6 +127,10 @@ public class EditAdFragment extends Fragment {
         etDescription = view.findViewById(R.id.etDescription);
         etLocation = view.findViewById(R.id.etLocation);
         tvContact = view.findViewById(R.id.tvContact);
+        if (args.getBoolean(ARG_MODERATION, false)) {
+            // Админ не меняет контакт автора
+            view.findViewById(R.id.btnChangeContact).setVisibility(View.GONE);
+        }
         view.findViewById(R.id.btnChangeContact).setOnClickListener(v ->
                 ContactDialog.show(this, () -> {
                     currentContact = Session.adContact(requireContext());
@@ -191,6 +202,14 @@ public class EditAdFragment extends Fragment {
         backCallback.setEnabled(false);
     }
 
+    private int requestOwnerId(Context app) {
+        Bundle a = requireArguments();
+        return a.getBoolean(ARG_MODERATION, false) ? a.getInt(ARG_OWNER) : Session.getUserId(app);
+    }
+    private void finishAndNotify() {
+        getParentFragmentManager().setFragmentResult("ads_changed", new Bundle());
+        getParentFragmentManager().popBackStack();
+    }
     private void goBack() {
         if (busy) return;
         getParentFragmentManager().popBackStack();
@@ -252,7 +271,7 @@ public class EditAdFragment extends Fragment {
 		for (Uri uri : originalPhotos) { if (!currentPhotos.contains(uri.toString())) removedPhotos.add(uri.toString()); }
 		setBusy(true);
 		Context app = requireContext().getApplicationContext();
-		int ownerId = Session.getUserId(app);
+		int ownerId = requestOwnerId(app);
 		new Thread(() -> {
 			List<MultipartBody.Part> parts = new ArrayList<>();
 			parts.add(MultipartBody.Part.createFormData("owner", String.valueOf(ownerId)));
@@ -292,7 +311,7 @@ public class EditAdFragment extends Fragment {
                 StatusResponse body = response.body();
                 if (response.isSuccessful() && body != null && body.isSuccess()) {
                     toast("Объявление изменено");
-                    getParentFragmentManager().popBackStack();
+                    finishAndNotify();
                 } else {
                     Log.e(TAG, "editAd: HTTP " + response.code()
                             + ", status=" + (body == null ? "null" : body.getStatus())
@@ -326,7 +345,7 @@ public class EditAdFragment extends Fragment {
 
     setBusy(true);
     Context app = requireContext().getApplicationContext();
-    int ownerId = Session.getUserId(app);
+    int ownerId = requestOwnerId(app);
 
     ApiClient.get().deleteAd(adId, ownerId).enqueue(new Callback<StatusResponse>() {
         @Override
@@ -337,7 +356,7 @@ public class EditAdFragment extends Fragment {
 
             if (response.isSuccessful() && body != null && body.isSuccess()) {
                 toast("Объявление удалено");
-                getParentFragmentManager().popBackStack();
+                finishAndNotify();
             } else {
                 Log.e(TAG, "deleteAd: HTTP " + response.code()
                         + ", status=" + (body == null ? "null" : body.getStatus())

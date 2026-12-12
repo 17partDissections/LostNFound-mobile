@@ -42,7 +42,6 @@ public class AdAdapter extends RecyclerView.Adapter<AdAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Ad ad = items.get(position);
-
         h.title.setText(ad.getTitle());
         h.title.setVisibility(ad.getTitle().isEmpty() ? View.GONE : View.VISIBLE);
         h.description.setText(ad.getDescription());

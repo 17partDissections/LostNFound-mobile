@@ -70,6 +70,15 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        View btnAdmin = view.findViewById(R.id.btnAdminPanel);
+        if (Admins.isAdmin(requireContext())) {
+            btnAdmin.setVisibility(View.VISIBLE);
+            btnAdmin.setOnClickListener(v -> getParentFragmentManager().beginTransaction()
+                    .setReorderingAllowed(true)
+                    .replace(R.id.profile_container, new AdminPanelFragment())
+                    .addToBackStack(null)
+                    .commit());
+        }
         tvName = view.findViewById(R.id.tvUserName);
         tvPhone = view.findViewById(R.id.tvUserPhone);
         ivAvatar = view.findViewById(R.id.ivUserAvatar);
@@ -104,9 +113,11 @@ public class SettingsFragment extends Fragment {
             if (ensureLoaded()) showDeleteAccountDialog();
         });
 
-        // Галочка «использовать дополнительный контакт в объявлениях»
-        cbUseExtra.setOnCheckedChangeListener((button, checked) -> {
-            if (binding) return;
+        // Галочка «использовать дополнительный контакт в объявлениях».
+        // Реагируем только на нажатие пользователя (click), а не на восстановление экрана:
+        // иначе при возврате со страницы «Админ панель» или после поворота появлялось сообщение.
+        cbUseExtra.setOnClickListener(v -> {
+            boolean checked = cbUseExtra.isChecked();
             layoutExtra.setVisibility(checked ? View.VISIBLE : View.GONE);
             Context c = requireContext();
             if (!checked) {

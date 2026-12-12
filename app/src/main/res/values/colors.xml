@@ -14,5 +14,5 @@
     <color name="text_primary_L">#0F172A</color>
     <color name="text_NonPrimary_L">#64748B</color>
     <color name="border_L">#E2E8F0</color>
-
+    <color name="admin_purple">#9976B3</color>
 </resources>
